@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ADF – Academic Development Fund Management System</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+--primary:#0f766e;--primary-light:#14b8a6;--primary-dark:#0d5c56;
+--accent:#059669;--accent-light:#34d399;
+--bg:#f0fdfa;--bg-card:#fff;--bg-sidebar:#042f2e;
+--text:#134e4a;--text-light:#5eead4;--text-muted:#6b7280;
+--border:#d1fae5;--danger:#dc2626;--danger-dark:#991b1b;
+--income-bg:#ecfdf5;--income-border:#a7f3d0;--income-text:#065f46;
+--expense-bg:#fef2f2;--expense-border:#fecaca;--expense-text:#991b1b;
+--balance-bg:#f0fdfa;--balance-border:#99f6e4;
+--radius:14px;--radius-sm:8px;
+--shadow:0 1px 3px rgba(0,0,0,.06),0 4px 16px rgba(0,0,0,.04);
+--shadow-lg:0 4px 24px rgba(0,0,0,.08);
+}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;overflow-x:hidden}
+
+.sidebar{width:260px;min-height:100vh;background:var(--bg-sidebar);position:fixed;top:0;left:0;bottom:0;z-index:1000;display:flex;flex-direction:column;transition:transform .3s cubic-bezier(.4,0,.2,1);overflow-y:auto}
+.sidebar-header{padding:24px 20px 20px;border-bottom:1px solid rgba(255,255,255,.07)}
+.sidebar-logo{display:flex;align-items:center;gap:12px}
+.sidebar-logo .icon-wrap{width:42px;height:42px;background:linear-gradient(135deg,var(--primary-light),var(--accent));border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff;font-weight:800;box-shadow:0 4px 12px rgba(20,184,166,.3)}
+.sidebar-logo h1{font-size:16px;font-weight:800;color:#fff;letter-spacing:-.3px;line-height:1.2}
+.sidebar-logo h1 span{color:var(--text-light);font-weight:400;font-size:11px;display:block}
+.sidebar-nav{padding:16px 12px;flex:1}
+.sidebar-nav .nav-label{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:rgba(255,255,255,.25);padding:12px 12px 6px;font-weight:700}
+.nav-item{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:10px;color:rgba(255,255,255,.55);cursor:pointer;font-size:13.5px;font-weight:500;transition:all .2s;margin-bottom:2px;text-decoration:none;position:relative}
+.nav-item:hover{background:rgba(255,255,255,.06);color:rgba(255,255,255,.85)}
+.nav-item.active{background:linear-gradient(135deg,rgba(20,184,166,.18),rgba(5,150,105,.12));color:var(--text-light)}
+.nav-item.active::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);width:3px;height:22px;background:var(--primary-light);border-radius:0 4px 4px 0}
+.nav-item i{width:20px;text-align:center;font-size:14px}
+.sidebar-footer{padding:16px 20px;border-top:1px solid rgba(255,255,255,.07);font-size:11px;color:rgba(255,255,255,.2);text-align:center}
+.sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:999;backdrop-filter:blur(4px)}
+.sidebar-overlay.show{display:block}
+
+.main{margin-left:260px;flex:1;min-height:100vh;display:flex;flex-direction:column}
+.topbar{height:64px;background:var(--bg-card);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 28px;position:sticky;top:0;z-index:100;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+.topbar-left{display:flex;align-items:center;gap:16px}
+.menu-btn{display:none;background:none;border:none;font-size:20px;color:var(--text);cursor:pointer;padding:4px}
+.topbar-title{font-size:18px;font-weight:700;color:var(--text)}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.topbar-badge{font-size:11px;background:var(--income-bg);color:var(--income-text);padding:4px 12px;border-radius:20px;font-weight:600;border:1px solid var(--income-border)}
+
+.content{padding:28px;flex:1}
+.section{display:none;animation:fadeUp .35s ease}
+.section.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+.card{background:var(--bg-card);border-radius:var(--radius);border:1px solid var(--border);box-shadow:var(--shadow);padding:24px;transition:box-shadow .2s}
+.card:hover{box-shadow:var(--shadow-lg)}
+.card-title{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--text-muted);margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.card-title i{font-size:14px;color:var(--primary)}
+
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-bottom:24px}
+.stat-card{padding:22px 24px;border-radius:var(--radius);border:1px solid;position:relative;overflow:hidden}
+.stat-card::after{content:'';position:absolute;top:-30px;right:-30px;width:100px;height:100px;border-radius:50%;opacity:.08}
+.stat-card.income{background:var(--income-bg);border-color:var(--income-border)}.stat-card.income::after{background:var(--income-text)}
+.stat-card.expense{background:var(--expense-bg);border-color:var(--expense-border)}.stat-card.expense::after{background:var(--expense-text)}
+.stat-card.balance{background:var(--balance-bg);border-color:var(--balance-border)}.stat-card.balance::after{background:var(--primary)}
+.stat-label{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+.stat-card.income .stat-label{color:var(--income-text)}.stat-card.expense .stat-label{color:var(--expense-text)}.stat-card.balance .stat-label{color:var(--primary-dark)}
+.stat-value{font-size:28px;font-weight:900;letter-spacing:-1px}
+.stat-card.income .stat-value{color:var(--income-text)}.stat-card.expense .stat-value{color:var(--expense-text)}.stat-card.balance .stat-value{color:var(--primary-dark)}
+.stat-icon{position:absolute;top:18px;right:18px;width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.stat-card.income .stat-icon{background:rgba(6,95,70,.1);color:var(--income-text)}
+.stat-card.expense .stat-icon{background:rgba(153,27,27,.1);color:var(--expense-text)}
+.stat-card.balance .stat-icon{background:rgba(15,118,110,.1);color:var(--primary-dark)}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:24px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:24px}
+
+.class-bar-item{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.class-bar-label{width:60px;font-size:12px;font-weight:700;color:var(--text-muted);text-align:right;flex-shrink:0}
+.class-bar-track{flex:1;height:26px;background:#f1f5f9;border-radius:6px;overflow:hidden}
+.class-bar-fill{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--primary),var(--accent-light));transition:width .6s cubic-bezier(.4,0,.2,1);display:flex;align-items:center;justify-content:flex-end;padding-right:8px}
+.class-bar-fill span{font-size:10px;font-weight:700;color:#fff;white-space:nowrap}
+.class-bar-fill.empty{background:#e2e8f0}
+
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{background:#f8fafc;padding:10px 14px;text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--text-muted);border-bottom:2px solid var(--border)}
+tbody td{padding:10px 14px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
+tbody tr{transition:background .15s}tbody tr:hover{background:#f8fafc}
+.badge{display:inline-flex;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
+.badge-income{background:var(--income-bg);color:var(--income-text);border:1px solid var(--income-border)}
+.badge-expense{background:var(--expense-bg);color:var(--expense-text);border:1px solid var(--expense-border)}
+.badge-student{background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe}
+.badge-other{background:#fefce8;color:#a16207;border:1px solid #fde68a}
+.badge-paid{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}
+.badge-partial{background:#fffbeb;color:#92400e;border:1px solid #fde68a}
+.badge-unpaid{background:#fef2f2;color:#991b1b;border:1px solid #fecaca}
+
+.form-group{margin-bottom:18px}
+.form-label{display:block;font-size:12px;font-weight:700;color:var(--text);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px}
+.form-input,.form-select,.form-textarea{width:100%;padding:11px 14px;border:2px solid var(--border);border-radius:var(--radius-sm);font-family:inherit;font-size:14px;color:var(--text);background:#fff;transition:border-color .2s,box-shadow .2s;outline:none}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--primary-light);box-shadow:0 0 0 3px rgba(20,184,166,.12)}
+.form-input::placeholder{color:#94a3b8}
+.form-textarea{resize:vertical;min-height:80px}
+.form-input.amount-field{font-size:18px;font-weight:800;text-align:center;letter-spacing:-.5px;color:var(--primary-dark);background:#f0fdfa}
+
+.radio-group{display:flex;gap:10px;margin-bottom:20px}
+.radio-option{flex:1;position:relative}
+.radio-option input{position:absolute;opacity:0;pointer-events:none}
+.radio-option label{display:flex;align-items:center;justify-content:center;gap:8px;padding:14px;border:2px solid var(--border);border-radius:var(--radius-sm);font-size:14px;font-weight:600;color:var(--text-muted);cursor:pointer;transition:all .2s;background:#fff}
+.radio-option input:checked+label{border-color:var(--primary-light);background:rgba(20,184,166,.06);color:var(--primary-dark)}
+.radio-option label:hover{border-color:var(--primary-light)}
+
+.student-info{background:linear-gradient(135deg,#f0fdfa,#ecfdf5);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px 16px;margin-bottom:18px;display:none}
+.student-info.show{display:block;animation:fadeUp .3s ease}
+.student-info .si-row{display:flex;gap:20px;font-size:13px;flex-wrap:wrap}
+.student-info .si-item{display:flex;align-items:center;gap:6px}
+.student-info .si-label{font-weight:600;color:var(--text-muted)}
+.student-info .si-value{font-weight:700;color:var(--text)}
+.student-info .si-notfound{color:var(--danger);font-weight:600;font-size:13px}
+.fee-notice{background:linear-gradient(135deg,#ecfdf5,#d1fae5);border:1px solid var(--income-border);border-radius:var(--radius-sm);padding:12px 16px;margin-bottom:18px;font-size:13px;font-weight:600;color:var(--income-text);display:flex;align-items:center;gap:8px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 24px;border:none;border-radius:var(--radius-sm);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:all .2s;text-decoration:none}
+.btn-primary{background:linear-gradient(135deg,var(--primary),var(--accent));color:#fff;box-shadow:0 4px 14px rgba(15,118,110,.3)}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(15,118,110,.4)}
+.btn-primary:active{transform:translateY(0)}
+.btn-outline{background:transparent;color:var(--primary);border:2px solid var(--primary-light)}
+.btn-outline:hover{background:rgba(20,184,166,.06)}
+.btn-danger{background:var(--danger);color:#fff;box-shadow:0 4px 14px rgba(220,38,38,.3)}
+.btn-danger:hover{transform:translateY(-1px)}
+.btn-sm{padding:8px 16px;font-size:12px}
+.btn-block{width:100%}
+.btn-icon{width:32px;height:32px;padding:0;border-radius:8px;font-size:13px;border:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:all .15s}
+.btn-icon.edit{background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe}.btn-icon.edit:hover{background:#dbeafe}
+.btn-icon.delete{background:#fef2f2;color:#dc2626;border:1px solid #fecaca}.btn-icon.delete:hover{background:#fee2e2}
+
+.toast-container{position:fixed;top:80px;right:28px;z-index:9999;display:flex;flex-direction:column;gap:10px}
+.toast{background:#fff;border-radius:var(--radius-sm);padding:14px 20px;box-shadow:0 8px 30px rgba(0,0,0,.12);display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;min-width:280px;animation:slideIn .3s ease,slideOut .3s ease 2.7s forwards;border-left:4px solid var(--accent)}
+.toast.success{border-left-color:var(--accent)}.toast.success i{color:var(--accent)}
+.toast.error{border-left-color:var(--danger)}.toast.error i{color:var(--danger)}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes slideOut{from{opacity:1}to{opacity:0;transform:translateX(40px)}}
+
+.spinner{width:20px;height:20px;border:3px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin .6s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.empty-state{text-align:center;padding:40px 20px;color:var(--text-muted)}
+.empty-state i{font-size:40px;margin-bottom:12px;opacity:.3;display:block}
+.empty-state p{font-size:14px}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);z-index:2000;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.show{display:flex}
+.modal{background:#fff;border-radius:var(--radius);box-shadow:0 20px 60px rgba(0,0,0,.2);width:100%;max-width:440px;animation:modalIn .25s ease}
+@keyframes modalIn{from{opacity:0;transform:scale(.95) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.modal-header{padding:20px 24px 0;display:flex;align-items:center;justify-content:space-between}
+.modal-header h3{font-size:17px;font-weight:800;color:var(--text)}
+.modal-close{width:32px;height:32px;border-radius:8px;border:none;background:#f1f5f9;color:#6b7280;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.modal-close:hover{background:#e2e8f0;color:#374151}
+.modal-body{padding:20px 24px}
+.modal-footer{padding:0 24px 20px;display:flex;gap:10px;justify-content:flex-end}
+
+.delete-confirm{background:#fef2f2;border:1px solid #fecaca;border-radius:var(--radius-sm);padding:16px;margin-top:12px}
+.delete-confirm p{font-size:13px;color:#991b1b;font-weight:600;margin-bottom:12px}
+.delete-confirm .dc-info{font-size:12px;color:#7f1d1d;margin-bottom:10px;padding:8px;background:#fff;border-radius:6px}
+
+.print-only{display:none}
+@media print{
+body{background:#fff!important}
+.sidebar,.topbar,.toast-container,.no-print{display:none!important}
+.main{margin-left:0!important}.content{padding:0!important}
+.section{display:none!important}.print-only{display:block!important}
+.print-only .card{box-shadow:none;border:1px solid #ddd;margin-bottom:20px}
+table{font-size:11px}
+thead th{background:#f0f0f0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page-break{page-break-before:always}.no-page-break{page-break-inside:avoid}
+}
+@media(max-width:1024px){.grid-2,.grid-3{grid-template-columns:1fr}}
+@media(max-width:768px){
+.sidebar{transform:translateX(-100%)}.sidebar.open{transform:translateX(0)}
+.main{margin-left:0}.menu-btn{display:flex}.content{padding:18px}
+.stats-grid{grid-template-columns:1fr}.topbar{padding:0 16px}
+.radio-group{flex-direction:column}.student-info .si-row{flex-direction:column;gap:6px}
+.stat-value{font-size:22px}.actions-cell{white-space:nowrap}
+}
+
+.mt-4{margin-top:16px}.mb-4{margin-bottom:16px}
+.flex-between{display:flex;align-items:center;justify-content:space-between}
+.text-sm{font-size:12px}.text-muted{color:var(--text-muted)}
+.actions-cell{display:flex;gap:6px;align-items:center}
+
+.init-overlay{position:fixed;inset:0;z-index:10000;background:var(--bg-sidebar);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;gap:20px;transition:opacity .5s}
+.init-overlay.hide{opacity:0;pointer-events:none}
+.init-overlay h2{font-size:20px;font-weight:700}
+.init-overlay p{font-size:13px;color:rgba(255,255,255,.5)}
+.init-bar-track{width:260px;height:6px;background:rgba(255,255,255,.1);border-radius:4px;overflow:hidden}
+.init-bar-fill{height:100%;background:var(--primary-light);border-radius:4px;transition:width .15s;width:0%}
+.student-count-badge{background:rgba(20,184,166,.15);color:var(--text-light);font-size:10px;padding:2px 8px;border-radius:10px;font-weight:700;margin-left:auto}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:4px}::-webkit-scrollbar-thumb:hover{background:#94a3b8}
+</style>
+</head>
+<body>
+
+<div class="init-overlay" id="initOverlay">
+<div style="width:50px;height:50px;background:linear-gradient(135deg,var(--primary-light),var(--accent));border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:#fff;">A</div>
+<h2>ADF Management System</h2>
+<p id="initStatus">Initializing...</p>
+<div class="init-bar-track"><div class="init-bar-fill" id="initBar"></div></div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<aside class="sidebar" id="sidebar">
+<div class="sidebar-header">
+<div class="sidebar-logo">
+<div class="icon-wrap">A</div>
+<h1>ADF System<span>Academic Development Fund</span></h1>
+</div>
+</div>
+<nav class="sidebar-nav">
+<div class="nav-label">Main</div>
+<a class="nav-item active" data-section="overview"><i class="fas fa-chart-pie"></i> Overview</a>
+<a class="nav-item" data-section="addAmount"><i class="fas fa-plus-circle"></i> Add Amount</a>
+<a class="nav-item" data-section="expense"><i class="fas fa-receipt"></i> Expense</a>
+<div class="nav-label">Data</div>
+<a class="nav-item" data-section="reports"><i class="fas fa-table"></i> Reports</a>
+<a class="nav-item" data-section="students"><i class="fas fa-user-graduate"></i> Students <span class="student-count-badge" id="studentCountBadge">0</span></a>
+<div class="nav-label">Export</div>
+<a class="nav-item" data-section="printSection"><i class="fas fa-print"></i> Print Reports</a>
+</nav>
+<div class="sidebar-footer">ADF v1.0 &middot; Firebase Powered</div>
+</aside>
+
+<div class="main">
+<header class="topbar">
+<div class="topbar-left">
+<button class="menu-btn" id="menuBtn"><i class="fas fa-bars"></i></button>
+<div class="topbar-title" id="topbarTitle">Overview</div>
+</div>
+<div class="topbar-right">
+<span class="topbar-badge"><i class="fas fa-circle" style="font-size:6px;color:var(--accent);margin-right:4px;"></i> Live</span>
+</div>
+</header>
+
+<div class="content">
+
+<div class="section active" id="sec-overview">
+<div class="stats-grid">
+<div class="stat-card income"><div class="stat-label"><i class="fas fa-arrow-down"></i> Total Income</div><div class="stat-value" id="ovIncome">&#8377;0</div><div class="stat-icon"><i class="fas fa-wallet"></i></div></div>
+<div class="stat-card expense"><div class="stat-label"><i class="fas fa-arrow-up"></i> Total Expense</div><div class="stat-value" id="ovExpense">&#8377;0</div><div class="stat-icon"><i class="fas fa-credit-card"></i></div></div>
+<div class="stat-card balance"><div class="stat-label"><i class="fas fa-scale-balanced"></i> Balance</div><div class="stat-value" id="ovBalance">&#8377;0</div><div class="stat-icon"><i class="fas fa-piggy-bank"></i></div></div>
+</div>
+<div class="grid-2">
+<div class="card">
+<div class="card-title"><i class="fas fa-clock-rotate-left"></i> Latest Transactions</div>
+<div class="table-wrap"><table><thead><tr><th>Date</th><th>Name</th><th>Type</th><th>Amount</th></tr></thead><tbody id="ovLatestTx"></tbody></table></div>
+<div class="empty-state" id="ovLatestEmpty"><i class="fas fa-inbox"></i><p>No transactions yet</p></div>
+</div>
+<div class="card">
+<div class="card-title"><i class="fas fa-chart-bar"></i> Class-wise Collection</div>
+<div id="ovClassBars"></div>
+<div class="empty-state" id="ovClassEmpty"><i class="fas fa-chart-simple"></i><p>No collection data yet</p></div>
+</div>
+</div>
+</div>
+
+<div class="section" id="sec-addAmount">
+<div style="max-width:560px;">
+<div class="card">
+<div class="card-title"><i class="fas fa-plus-circle"></i> Add Income Amount</div>
+<div class="radio-group">
+<div class="radio-option"><input type="radio" name="addType" id="addTypeStudent" value="student" checked><label for="addTypeStudent"><i class="fas fa-user-graduate"></i> Student</label></div>
+<div class="radio-option"><input type="radio" name="addType" id="addTypeOther" value="other"><label for="addTypeOther"><i class="fas fa-user"></i> Other</label></div>
+</div>
+<div id="addStudentFields">
+<div class="form-group"><label class="form-label">AD No</label><input type="text" class="form-input" id="addAdNo" placeholder="Enter AD Number" autocomplete="off"></div>
+<div class="student-info" id="addStudentInfo"><div class="si-row"><div class="si-item"><span class="si-label">Name:</span> <span class="si-value" id="addSName">—</span></div><div class="si-item"><span class="si-label">Class:</span> <span class="si-value" id="addSClass">—</span></div><div class="si-item"><span class="si-label">Paid:</span> <span class="si-value" id="addSPaid">—</span></div></div></div>
+<div class="student-info" id="addStudentNotFound"><div class="si-notfound"><i class="fas fa-exclamation-triangle"></i> Student not found</div></div>
+<div class="fee-notice" id="addFeeNotice" style="display:none;"><i class="fas fa-info-circle"></i> Each student should pay <strong>&#8377;3,000</strong></div>
+</div>
+<div id="addOtherFields" style="display:none;"><div class="form-group"><label class="form-label">Name</label><input type="text" class="form-input" id="addOtherName" placeholder="Enter name"></div></div>
+<div class="form-group"><label class="form-label">Amount (&#8377;)</label><input type="number" class="form-input amount-field" id="addAmountInput" placeholder="0" min="1" value="3000"></div>
+<button class="btn btn-primary btn-block" id="addAmountBtn"><i class="fas fa-check"></i> Add Amount</button>
+</div>
+</div>
+</div>
+
+<div class="section" id="sec-expense">
+<div style="max-width:560px;">
+<div class="card">
+<div class="card-title"><i class="fas fa-receipt"></i> Add Expense</div>
+<div class="form-group"><label class="form-label">Amount (&#8377;)</label><input type="number" class="form-input" id="expAmount" placeholder="Enter expense amount" min="1"></div>
+<div class="form-group"><label class="form-label">Reason</label><input type="text" class="form-input" id="expReason" placeholder="e.g. Books, Maintenance"></div>
+<div class="form-group"><label class="form-label">Description (optional)</label><textarea class="form-textarea" id="expDesc" placeholder="Additional details..."></textarea></div>
+<button class="btn btn-danger btn-block" id="addExpBtn"><i class="fas fa-minus-circle"></i> Add Expense</button>
+</div>
+</div>
+</div>
+
+<div class="section" id="sec-reports">
+<div class="stats-grid mb-4">
+<div class="stat-card income"><div class="stat-label"><i class="fas fa-arrow-down"></i> Total Income</div><div class="stat-value" id="rpIncome">&#8377;0</div></div>
+<div class="stat-card expense"><div class="stat-label"><i class="fas fa-arrow-up"></i> Total Expense</div><div class="stat-value" id="rpExpense">&#8377;0</div></div>
+<div class="stat-card balance"><div class="stat-label"><i class="fas fa-scale-balanced"></i> Balance</div><div class="stat-value" id="rpBalance">&#8377;0</div></div>
+</div>
+<div class="grid-2">
+<div class="card"><div class="card-title"><i class="fas fa-chart-bar"></i> Class-wise Total</div><div id="rpClassBars"></div><div class="empty-state" id="rpClassEmpty"><i class="fas fa-chart-simple"></i><p>No data</p></div></div>
+<div class="card"><div class="card-title"><i class="fas fa-list"></i> All Transactions</div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Name</th><th>Type</th><th>Amount</th></tr></thead><tbody id="rpTxTable"></tbody></table></div><div class="empty-state" id="rpTxEmpty"><i class="fas fa-inbox"></i><p>No transactions</p></div></div>
+</div>
+<div class="card mt-4"><div class="card-title"><i class="fas fa-receipt"></i> All Expenses</div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Reason</th><th>Description</th><th>Amount</th></tr></thead><tbody id="rpExpTable"></tbody></table></div><div class="empty-state" id="rpExpEmpty"><i class="fas fa-inbox"></i><p>No expenses</p></div></div>
+</div>
+
+<div class="section" id="sec-students">
+<div class="card">
+<div class="flex-between mb-4">
+<div class="card-title" style="margin-bottom:0;"><i class="fas fa-user-graduate"></i> All Students</div>
+<span class="text-sm text-muted" id="studentTotalLabel">0 students</span>
+</div>
+<div class="form-group" style="margin-bottom:16px;"><input type="text" class="form-input" id="studentSearch" placeholder="Search by AD No or Name..."></div>
+<div class="table-wrap">
+<table><thead><tr><th>AD No</th><th>Name</th><th>Class</th><th>Paid</th><th>Status</th><th>Actions</th></tr></thead><tbody id="studentsTable"></tbody></table>
+</div>
+<div class="empty-state" id="studentsEmpty"><i class="fas fa-users"></i><p>No students loaded</p></div>
+</div>
+</div>
+
+<div class="section" id="sec-printSection">
+<div class="card no-print mb-4">
+<div class="card-title"><i class="fas fa-print"></i> Print Reports</div>
+<div class="grid-3">
+<button class="btn btn-primary" id="printFullBtn"><i class="fas fa-file"></i> Print Total Report</button>
+<button class="btn btn-outline" id="printClassBtn"><i class="fas fa-users"></i> Print Class-wise (A4)</button>
+<button class="btn btn-outline" id="printExpBtn"><i class="fas fa-receipt"></i> Print Expense Report</button>
+</div>
+</div>
+<div class="card no-print">
+<div class="card-title"><i class="fas fa-print"></i> Print Single Class</div>
+<div class="form-group" style="max-width:300px;margin-bottom:16px;"><select class="form-select" id="printClassSelect"><option value="">Select Class</option></select></div>
+<button class="btn btn-outline" id="printSingleClassBtn"><i class="fas fa-print"></i> Print This Class</button>
+</div>
+</div>
+
+</div>
+</div>
+
+<div class="modal-overlay" id="editModal">
+<div class="modal">
+<div class="modal-header">
+<h3><i class="fas fa-user-edit" style="color:var(--primary);margin-right:8px;"></i> Edit Student</h3>
+<button class="modal-close" id="editModalClose"><i class="fas fa-times"></i></button>
+</div>
+<div class="modal-body">
+<div class="form-group"><label class="form-label">AD No</label><input type="text" class="form-input" id="editAdNo" style="background:#f8fafc;color:var(--text-muted);" readonly></div>
+<div class="form-group"><label class="form-label">Name</label><input type="text" class="form-input" id="editName" placeholder="Student name"></div>
+<div class="form-group" style="margin-bottom:0;"><label class="form-label">Class</label>
+<select class="form-select" id="editClass">
+<option value="1">Class 1</option><option value="2">Class 2</option><option value="3">Class 3</option>
+<option value="4">Class 4</option><option value="5">Class 5</option><option value="6">Class 6</option>
+<option value="7">Class 7</option><option value="8">Class 8</option><option value="9">Class 9</option>
+<option value="10">Class 10</option>
+</select></div>
+<div class="delete-confirm" id="editDeleteSection" style="display:none;">
+<p><i class="fas fa-exclamation-triangle"></i> Delete this student permanently?</p>
+<div class="dc-info" id="editDeleteInfo"></div>
+<div style="display:flex;gap:8px;">
+<button class="btn btn-danger btn-sm" id="editDeleteConfirm"><i class="fas fa-trash"></i> Yes, Delete</button>
+<button class="btn btn-sm btn-outline" id="editDeleteCancel" style="color:var(--danger);border-color:#fecaca;">Cancel</button>
+</div>
+</div>
+</div>
+<div class="modal-footer" id="editModalFooter">
+<button class="btn btn-sm btn-outline" id="editDeleteBtn" style="color:var(--danger);border-color:#fecaca;margin-right:auto;"><i class="fas fa-trash"></i> Delete</button>
+<button class="btn btn-sm btn-outline" id="editCancelBtn">Cancel</button>
+<button class="btn btn-sm btn-primary" id="editSaveBtn"><i class="fas fa-save"></i> Save Changes</button>
+</div>
+</div>
+</div>
+
+<div class="print-only" id="printArea"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, collection, addDoc, getDocs, onSnapshot, writeBatch, doc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-analytics.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBo_lE5Awh48zWXMWV4K4xnCPsh0f2Q69E",
+  authDomain: "college-billing.firebaseapp.com",
+  databaseURL: "https://college-billing-default-rtdb.firebaseio.com",
+  projectId: "college-billing",
+  storageBucket: "college-billing.firebasestorage.app",
+  messagingSenderId: "224505038507",
+  appId: "1:224505038507:web:e41570a093bd08829a99ee",
+  measurementId: "G-99NTWQQ28K"
+};
+
+const fbApp = initializeApp(firebaseConfig);
+const db = getFirestore(fbApp);
+const analytics = getAnalytics(fbApp);
+
+const FEE = 3000;
+const CLS = ['1','2','3','4','5','6','7','8','9','10'];
+
+const ALL = [
+{adNo:"1081",name:"Muhammed B N",class:"2"},{adNo:"1093",name:"ABOOBACKER FALAH M.I",class:"2"},
+{adNo:"1101",name:"MOHAMMED ANSAF KA",class:"2"},{adNo:"1102",name:"MUBASHIR M",class:"2"},
+{adNo:"1103",name:"MOHAMMED",class:"2"},{adNo:"1104",name:"AHMED SOUBAN U M",class:"2"},
+{adNo:"1105",name:"MUHAMMED MEHRAN",class:"2"},{adNo:"1106",name:"ABDULLA MASHUD",class:"2"},
+{adNo:"1107",name:"MUHAMMED MARSAD B L",class:"2"},{adNo:"1108",name:"NASHVAN ABDUL KADER B",class:"2"},
+{adNo:"1109",name:"MUHAMMED ZEYAN",class:"2"},{adNo:"1110",name:"SAYYID MUHAMMED MUHSIN N",class:"2"},
+{adNo:"1111",name:"ABOOBAKKER SIDDIQ RAAFI",class:"2"},{adNo:"1112",name:"MUHAMMED ASWIM NH",class:"2"},
+{adNo:"1113",name:"MOHAMMED NAZEEF",class:"2"},{adNo:"1114",name:"MUHAMMED AMEEN PA",class:"2"},
+{adNo:"1115",name:"MOHAMMED SHAHIR K A",class:"2"},{adNo:"1116",name:"MOHAMMED FAZIL B H",class:"2"},
+{adNo:"1117",name:"MUHAMMED RISHAK M V",class:"2"},{adNo:"1118",name:"MUHAMMED AZEEM M",class:"2"},
+{adNo:"1119",name:"MUHAMMED FAIZAN BK",class:"2"},{adNo:"1120",name:"HAYAAN ABDULLA A.M",class:"2"},
+{adNo:"1121",name:"MUHAMMED RIZWAN K H",class:"2"},{adNo:"1122",name:"ABDUL RAHMAN ADNAN T A",class:"2"},
+{adNo:"1123",name:"MUHAMMED SHIFAN",class:"2"},{adNo:"1124",name:"ABDUL KADAR BILAL P.A",class:"2"},
+{adNo:"1125",name:"MUHAMMAD RAIHAN",class:"2"},{adNo:"1126",name:"MUHAMMED RIHAN",class:"2"},
+{adNo:"1127",name:"M THOUFIQ HUSSAIN",class:"2"},{adNo:"1128",name:"SHAMIL AHMED BK",class:"2"},
+{adNo:"1129",name:"ZEESHAN ABDUL RAHMAN N K",class:"2"},{adNo:"1130",name:"MOHAMMED SHAHEEM M H",class:"2"},
+{adNo:"1021",name:"Abdul Khader Uvais K A",class:"3"},{adNo:"1033",name:"Muhammed Waheed R K",class:"3"},
+{adNo:"1046",name:"MUHAMMED BIN JAFAR",class:"3"},{adNo:"1049",name:"MUHAMMED SHIRAZ ISHAQUE",class:"3"},
+{adNo:"1053",name:"MUHAMMED UVAIS.P. S",class:"3"},{adNo:"1065",name:"NABEEH AHMAD C K",class:"3"},
+{adNo:"1066",name:"MOHAMMED MIRZA M A",class:"3"},{adNo:"1067",name:"AHMAD FARHATH",class:"3"},
+{adNo:"1068",name:"Ahmed M.A.",class:"3"},{adNo:"1069",name:"MIFZAL ABDULLA K M",class:"3"},
+{adNo:"1070",name:"MOHAMMED SHAMIL",class:"3"},{adNo:"1071",name:"MOHAMMAD SALMAN FARIS",class:"3"},
+{adNo:"1072",name:"MUHAMMED MUHAD K Z",class:"3"},{adNo:"1073",name:"SHAYAAN MOHAMMED.S",class:"3"},
+{adNo:"1074",name:"MOHAMMED HABEEB. A",class:"3"},{adNo:"1075",name:"ATHIF ABUTHAHIR P.P",class:"3"},
+{adNo:"1076",name:"Muhammed Shahzadah T A",class:"3"},{adNo:"1077",name:"MUHAMMAD AJMAL. TA",class:"3"},
+{adNo:"1078",name:"MUHAMMED KHIDASH HYZAM",class:"3"},{adNo:"1079",name:"ABDUL RAHMAN SHAHZAD K.S",class:"3"},
+{adNo:"1080",name:"Muhammed Ashiq",class:"3"},{adNo:"1082",name:"Mohammed Mayazin T.M",class:"3"},
+{adNo:"1083",name:"MOHAMMED NABHAN C M",class:"3"},{adNo:"1084",name:"MUHAMMED MUBASHIR P S",class:"3"},
+{adNo:"1085",name:"HISHAD ABDULLA K",class:"3"},{adNo:"1086",name:"MUHAMMED AFREED. A",class:"3"},
+{adNo:"1087",name:"Abdul Nasir RA",class:"3"},{adNo:"1088",name:"SALAHUDHEEN AYOOBI BADAKKAN",class:"3"},
+{adNo:"1089",name:"MUHAMMED SHAHID AB",class:"3"},{adNo:"1090",name:"MOHAMMED SHAYAN MOHIDDIN",class:"3"},
+{adNo:"1091",name:"ABDULLA MUNAVVAR",class:"3"},{adNo:"1092",name:"AMAN ABBAS",class:"3"},
+{adNo:"1094",name:"MOHAMMED AZEEM CK",class:"3"},{adNo:"1095",name:"MUHAMMED NAJAD",class:"3"},
+{adNo:"1096",name:"MUHAMMAD SADIK K.M",class:"3"},{adNo:"1098",name:"SAOOD BIN ABDUL NASSAR",class:"3"},
+{adNo:"797",name:"AHAMMED MAHSHOOKM.B",class:"7"},{adNo:"845",name:"MOHAMMED SHAHID",class:"7"},
+{adNo:"850",name:"AHAMMED MINHAJ E M",class:"7"},{adNo:"853",name:"MAHIN SINAN",class:"7"},
+{adNo:"856",name:"P K ZAMEEL AHMED",class:"7"},{adNo:"862",name:"MUHAMMED HAMDAN A.P",class:"7"},
+{adNo:"863",name:"MOHAMMED SHADIL AP",class:"7"},{adNo:"864",name:"MUHAMMED NAFIH CI",class:"7"},
+{adNo:"865",name:"YASEEN NOORULLA PH",class:"7"},{adNo:"866",name:"WASEEM NIHAD A M",class:"7"},
+{adNo:"867",name:"MOHAMMED SHAMEEM B K",class:"7"},{adNo:"868",name:"MOHAMMED BAQIR TS",class:"7"},
+{adNo:"869",name:"MUHAMMED FARHAN PH",class:"7"},{adNo:"870",name:"ABDULLA FAHAD T.U",class:"7"},
+{adNo:"875",name:"MUHAMMED MUNAZIR MM",class:"7"},{adNo:"879",name:"ABDUL KHADER ISHAQUE",class:"7"},
+{adNo:"880",name:"ABDULLA ALBAS",class:"7"},{adNo:"882",name:"MUHAMMED A",class:"7"},
+{adNo:"884",name:"MUHAMMED MIHRAZ",class:"7"},{adNo:"885",name:"FADIL MOHAMMED K M",class:"7"},
+{adNo:"886",name:"AJMAL AHMED MT",class:"7"},{adNo:"888",name:"MOHAMMED DAWOOD K",class:"7"},
+{adNo:"891",name:"RAYHAN PH",class:"7"},{adNo:"898",name:"MOHAMMED YOUNUS",class:"7"},
+{adNo:"900",name:"RASALUL AMEEN T",class:"7"},
+{adNo:"848",name:"RAFNAS P",class:"6"},{adNo:"872",name:"ABDUL GAFOOR",class:"6"},
+{adNo:"883",name:"MOHAMMED ANAS A.A",class:"6"},{adNo:"890",name:"MUHAMMED RAZI TM",class:"6"},
+{adNo:"892",name:"AHMAD MUBASHAR",class:"6"},{adNo:"893",name:"MOHAMMED NAFIH BA",class:"6"},
+{adNo:"912",name:"MUHAMMED ZAMIL",class:"6"},{adNo:"913",name:"ABDUL RAHIMAN FAIZ T A",class:"6"},
+{adNo:"914",name:"AHAMMED SAFAR ZAKARIYA",class:"6"},{adNo:"915",name:"MUHAMMED MUHAZ P A",class:"6"},
+{adNo:"916",name:"MUHAMMED SAHEEM ASHRAF",class:"6"},{adNo:"917",name:"SHARAZ AHAMMED",class:"6"},
+{adNo:"918",name:"MUHAMMED IHTHISHAM P I",class:"6"},{adNo:"920",name:"AMEEN RAHMAN MTP",class:"6"},
+{adNo:"921",name:"HASSAN SAHAL N A",class:"6"},{adNo:"922",name:"MOHAMMED SABIK BM",class:"6"},
+{adNo:"923",name:"MUHAMMAD SABITH V K P",class:"6"},{adNo:"924",name:"Muhammad Muaaz",class:"6"},
+{adNo:"925",name:"ABDUL SA-AD",class:"6"},{adNo:"926",name:"MOHAMMED RIYAN",class:"6"},
+{adNo:"927",name:"MOHIDDEEN SHAHSHAD",class:"6"},{adNo:"928",name:"MUHAMMAD FAYIZ B",class:"6"},
+{adNo:"929",name:"MUHAMMED YASEEN",class:"6"},{adNo:"930",name:"MOHAMMED RAED. UA",class:"6"},
+{adNo:"931",name:"MUHAMMED SHANIFM P",class:"6"},{adNo:"932",name:"AHAMMED JABIR K H",class:"6"},
+{adNo:"933",name:"THANSEEHU RAHMAN",class:"6"},{adNo:"934",name:"MOHAMMED AFNAN",class:"6"},
+{adNo:"935",name:"MOHAMMED SABITH KU",class:"6"},{adNo:"937",name:"MUHAMMED BASSIM. E",class:"6"},
+{adNo:"938",name:"MUHAMMED SAEED THUFAIL",class:"6"},{adNo:"939",name:"MEERAN MOHIUDHEEN RAFIH",class:"6"},
+{adNo:"943",name:"ABDUL RAHIMAN AZAAN",class:"6"},{adNo:"944",name:"MOHAMMED RAFIH M R",class:"6"},
+{adNo:"947",name:"MUHAMMAD MIJVAD K",class:"6"},{adNo:"948",name:"MOHAMMAD IJAN",class:"6"},
+{adNo:"949",name:"HABEEB RAHMAN CA",class:"6"},{adNo:"950",name:"Muhammad",class:"6"},
+{adNo:"941",name:"MUHAMMED AFLAH.MK",class:"4"},{adNo:"968",name:"ABDUL AFEEZ C.F",class:"4"},
+{adNo:"970",name:"ABDULLAH A P",class:"4"},{adNo:"980",name:"MOHAMMED QUBAIB A H",class:"4"},
+{adNo:"991",name:"MUHAMMED AYAAN",class:"4"},{adNo:"1000",name:"MUHAMMED TAMEEM",class:"4"},
+{adNo:"1006",name:"THUFAIL",class:"4"},{adNo:"1009",name:"AJZAL ASHRAF OV",class:"4"},
+{adNo:"1018",name:"MUHAMMED RIZIN AMAN",class:"4"},{adNo:"1019",name:"MUHAMMAD AZEEM",class:"4"},
+{adNo:"1020",name:"MUHAMMED HAFIZ S T",class:"4"},{adNo:"1022",name:"MUHAMMED ADHIL C H",class:"4"},
+{adNo:"1023",name:"Mohammed Sinan N.A",class:"4"},{adNo:"1024",name:"AHMED RAZI MR",class:"4"},
+{adNo:"1026",name:"Muhammed Hisham K M",class:"4"},{adNo:"1027",name:"HUSSAIN MUHAVIZ B A",class:"4"},
+{adNo:"1028",name:"HILAL ABDULLA C H",class:"4"},{adNo:"1029",name:"MOIDEEN KAIS",class:"4"},
+{adNo:"1030",name:"MUHAMMED SHAHID K A",class:"4"},{adNo:"1031",name:"K MUHAMMAD JALAL",class:"4"},
+{adNo:"1035",name:"MUHAMMED HASHIR A K",class:"4"},{adNo:"1036",name:"MOHAMMED NAFIH",class:"4"},
+{adNo:"1037",name:"BEERAN MUEENUDHEEN MH",class:"4"},{adNo:"1038",name:"MUHAMMAD K A",class:"4"},
+{adNo:"1039",name:"IBRAHIM KALEEL",class:"4"},{adNo:"1040",name:"MOHAMMED JASEEM",class:"4"},
+{adNo:"1041",name:"MUHAMMED RAZI A T",class:"4"},{adNo:"1042",name:"MUHAMMED ZAID",class:"4"},
+{adNo:"1043",name:"MUHAMMED HAFEEZ",class:"4"},{adNo:"1044",name:"MOHAMMED HAFEEZ",class:"4"},
+{adNo:"1050",name:"JAUHAR ASHFAQUE MUHSIN",class:"4"},{adNo:"1051",name:"YASEEN MUHAMMED",class:"4"},
+{adNo:"1052",name:"MOHAMMED RAFAN A",class:"4"},{adNo:"1054",name:"MOHAMMED SHUAIB K M",class:"4"},
+{adNo:"1056",name:"MUHAMMED MOIDEEN KUNHI",class:"4"},
+{adNo:"899",name:"HASAN THAMMEEM",class:"5"},{adNo:"936",name:"HAFIL ADIL AMANULLAH K K",class:"5"},
+{adNo:"945",name:"MUHAMMED SHUHAIR",class:"5"},{adNo:"946",name:"Muhammed Anshad A",class:"5"},
+{adNo:"969",name:"ABDULLA",class:"5"},{adNo:"972",name:"AHAMED ADIL. A",class:"5"},
+{adNo:"974",name:"AHMED WALEED K A",class:"5"},{adNo:"976",name:"AYAAN ABOOBAKAR",class:"5"},
+{adNo:"977",name:"FADIL AMEEN ABDULLA",class:"5"},{adNo:"978",name:"MOHAMED JAWHAR J A",class:"5"},
+{adNo:"979",name:"Mohammad Yaseen",class:"5"},{adNo:"981",name:"MOHAMMED SAWA T A",class:"5"},
+{adNo:"982",name:"MOHAMMED WASIM SHAHAD SM",class:"5"},{adNo:"985",name:"Muhammad M",class:"5"},
+{adNo:"987",name:"MUHAMMED ADNAN K.A",class:"5"},{adNo:"988",name:"Muhammed Anas",class:"5"},
+{adNo:"989",name:"MUHAMMED ASHIR M",class:"5"},{adNo:"992",name:"MUHAMMED FAHAD",class:"5"},
+{adNo:"993",name:"MUHAMMED FAREED A S",class:"5"},{adNo:"994",name:"MUHAMMED LUQMAN TD",class:"5"},
+{adNo:"995",name:"MUHAMMED MICDAD RAMEES A H",class:"5"},{adNo:"996",name:"MUHAMMED MIDLAJ",class:"5"},
+{adNo:"997",name:"Muhammed Naieem",class:"5"},{adNo:"998",name:"MUHAMMED RAEES C A",class:"5"},
+{adNo:"1001",name:"NAZWAN MOHAMMED",class:"5"},{adNo:"1002",name:"P.V.AHMAD ANAS",class:"5"},
+{adNo:"1004",name:"SAYYED MUHAMMED ABOOBACKER",class:"5"},{adNo:"1005",name:"SHAHUL HAMEED B.I",class:"5"},
+{adNo:"1007",name:"YOUSUF FAHEEM P",class:"5"},
+{adNo:"750",name:"IBRAHIM AFIL",class:"8"},{adNo:"767",name:"MUHAMMED ABDUL NASIF P.A",class:"8"},
+{adNo:"784",name:"MUHAMMED KASHIF",class:"8"},{adNo:"802",name:"MUHAMMED ABDUL KADER",class:"8"},
+{adNo:"803",name:"HADIL RIJAS",class:"8"},{adNo:"810",name:"AHMAD MANAL KUDINGILA",class:"8"},
+{adNo:"811",name:"ABDUL RAHMAN ANFHAL M I",class:"8"},{adNo:"823",name:"ADIL ABDULLA A",class:"8"},
+{adNo:"824",name:"ABDULLA SALMAN FARIS M",class:"8"},{adNo:"825",name:"ABDULLA FARHAN M",class:"8"},
+{adNo:"827",name:"MUHAMMAD ISMAIL HAMDULLA V K",class:"8"},{adNo:"829",name:"MOHAMMED SA'DUDDEEN K",class:"8"},
+{adNo:"830",name:"SEYYAD MUHAMMED FAHMAN",class:"8"},{adNo:"831",name:"AJMAL RUWAIS",class:"8"},
+{adNo:"832",name:"MOHAMMED ABDUL KHADER K",class:"8"},{adNo:"833",name:"MUAHMMED ANAS P A",class:"8"},
+{adNo:"834",name:"Muhammed fahiz A K",class:"8"},{adNo:"835",name:"MUHAMMAD SHAMMAS",class:"8"},
+{adNo:"836",name:"ARIFUDEEN ABBAS A",class:"8"},{adNo:"837",name:"MAJID MUHAMMED M",class:"8"},
+{adNo:"840",name:"ABDUL SALAM ARIF",class:"8"},{adNo:"842",name:"MOHAMMED K H",class:"8"},
+{adNo:"846",name:"MOHAMMED FAQRUDDEEN RAZI",class:"8"},{adNo:"849",name:"MOHAMMED MUBASHIR",class:"8"},
+{adNo:"851",name:"ADNAN ABDULLAH B A",class:"8"},{adNo:"857",name:"MOHAMMED HISHAM",class:"8"},
+{adNo:"722",name:"AJMAL AM",class:"9"},{adNo:"730",name:"IBRAHIM AHRAZ",class:"9"},
+{adNo:"742",name:"MUHAMMAD SHAZIN",class:"9"},{adNo:"751",name:"SALMANUL FARIS",class:"9"},
+{adNo:"778",name:"AHAMAD SHABAB P A",class:"9"},{adNo:"779",name:"MOHAMMED SHAKIR HUSSAIN K.Y",class:"9"},
+{adNo:"781",name:"MUHAMMED SHUHAIB S",class:"9"},{adNo:"783",name:"MOHAMMED MOINUDDEEN CHISTY",class:"9"},
+{adNo:"785",name:"SULAIMAN FAHAD AP",class:"9"},{adNo:"786",name:"IJAS EBRAHIM",class:"9"},
+{adNo:"788",name:"AHMAD MINHAJ",class:"9"},{adNo:"791",name:"MUHAMMED SINAN M",class:"9"},
+{adNo:"792",name:"MUHAMMED ASHKKAR ALI",class:"9"},{adNo:"794",name:"SHAMEEL AHAMMED P",class:"9"},
+{adNo:"796",name:"IMRAN HUSSAINTI",class:"9"},{adNo:"798",name:"AHAMED ZAKI FOUZAN T.Z",class:"9"},
+{adNo:"799",name:"MUHAMMED SHABEEB",class:"9"},{adNo:"800",name:"ABDUL BAAIS N.A",class:"9"},
+{adNo:"801",name:"MUHAMMED PK",class:"9"},{adNo:"805",name:"MOHAMMED ASHMIL K A",class:"9"},
+{adNo:"806",name:"MUHAMMED SABITH ALI TM",class:"9"},{adNo:"807",name:"MUHAMMED AHMASH K",class:"9"},
+{adNo:"809",name:"MOHAMMED RAZEEN S.P",class:"9"},{adNo:"812",name:"HASSAN ZARKASH",class:"9"},
+{adNo:"813",name:"ABDULLA RAMSHAD",class:"9"},{adNo:"815",name:"HASAN YASIR",class:"9"},
+{adNo:"817",name:"ABDUL FATHAH AHAMMED C",class:"9"},{adNo:"1016",name:"MUHAMMED KAIF B S",class:"9"},
+{adNo:"1063",name:"AHMED RAZA NA",class:"9"},{adNo:"1099",name:"MUHAMMED SHAFI P",class:"9"},
+{adNo:"1100",name:"SHAIN AHAMMED.K",class:"9"},
+{adNo:"704",name:"AHAMMED AJEER",class:"10"},{adNo:"728",name:"MOHAMMED ABDUL KHADER NABAVI E A",class:"10"},
+{adNo:"729",name:"MUHAMMAD K.A",class:"10"},{adNo:"739",name:"MOHAMMED SAHEED A.K",class:"10"},
+{adNo:"740",name:"AHMED FAHEEM MA",class:"10"},{adNo:"747",name:"MUHAMMAD IBN AHMAD",class:"10"},
+{adNo:"749",name:"MUHAMMED MUJTHABA MK",class:"10"},{adNo:"754",name:"MUHAMMED SHAHAN P.S",class:"10"},
+{adNo:"755",name:"MOHAMMED THAJUDDEEN A R P",class:"10"},{adNo:"757",name:"RUMAIZALI R IBRAHIM",class:"10"},
+{adNo:"760",name:"MUHAMMED THASLEEM",class:"10"},{adNo:"762",name:"AHAMED SHAMMAS C.M",class:"10"},
+{adNo:"771",name:"ABDUL HADIL P.M",class:"10"},{adNo:"772",name:"MUHAMMAD MUSTHAFA K.M",class:"10"},
+{adNo:"773",name:"ABDULLAH MAZIN",class:"10"},{adNo:"776",name:"MUHAMMED T A",class:"10"},
+{adNo:"777",name:"MOHAMMED HUSSAIN",class:"10"},{adNo:"819",name:"MUHAMMED ZAYAN N.S",class:"10"},
+{adNo:"1057",name:"MUHAMMED SABITH KM",class:"10"},{adNo:"1058",name:"Sufyan mk",class:"10"},
+{adNo:"1059",name:"Abdunnafih",class:"10"},{adNo:"1060",name:"MUHAMMED SWALIH TA",class:"10"},
+{adNo:"1061",name:"MUHAMMED FARZAQ K",class:"10"},{adNo:"1062",name:"MUHAMMAD NAZAL NAWAS K",class:"10"},
+{adNo:"1064",name:"MUHEENUDHEEN MP",class:"10"},{adNo:"1097",name:"MUHAMMED FARMAN",class:"10"},
+{adNo:"611",name:"MOHAMMED RAZI",class:"1"},{adNo:"666",name:"MOHAMMED AFSAL",class:"1"},
+{adNo:"670",name:"JALALUDHEEN K",class:"1"},{adNo:"681",name:"MUHAMMAD RAZI",class:"1"},
+{adNo:"688",name:"MUHAMMED MUZAMMIL",class:"1"},{adNo:"697",name:"ABDUL JANIS",class:"1"},
+{adNo:"698",name:"MUHAMMED SHANEED",class:"1"},{adNo:"699",name:"ABDUL WADHOOD",class:"1"},
+{adNo:"702",name:"AHMMED HASHIM M",class:"1"},{adNo:"703",name:"MOHAMMED HASHIR",class:"1"},
+{adNo:"706",name:"ABBAS AZNAB M.A",class:"1"},{adNo:"708",name:"MAHAMMED SHAMEEL",class:"1"},
+{adNo:"709",name:"AMEEN ABDULLA",class:"1"},{adNo:"710",name:"ZULFIKARALI",class:"1"},
+{adNo:"711",name:"MUHAMMED ANAS M.N",class:"1"},{adNo:"712",name:"ABDULLA M HAKEEM",class:"1"},
+{adNo:"714",name:"HASSAN SHADDAD UM",class:"1"},{adNo:"717",name:"MOHAMMED SAHL CS",class:"1"},
+{adNo:"719",name:"MOHAMMAD KHALANDAR ZIYAD",class:"1"},{adNo:"720",name:"ABU THAHIR",class:"1"},
+{adNo:"723",name:"MUHAMMAD SINAN NP",class:"1"},{adNo:"724",name:"ABDUL RAHMAN MUNZIR",class:"1"},
+{adNo:"725",name:"MOHAMMED MUZAMMIL P.M",class:"1"},{adNo:"726",name:"MOHAMMED SALIH",class:"1"},
+{adNo:"738",name:"MUHAMMED SUFAZ P",class:"1"},{adNo:"911",name:"SAYYAD MOHAMMED VASIL",class:"1"},
+{adNo:"1012",name:"MUHAMMED MIDHLAJ",class:"1"},{adNo:"1013",name:"SHADIN G",class:"1"},
+{adNo:"1014",name:"MEHAZIN AMAN T",class:"1"},{adNo:"1015",name:"MUHAMMED UNAIS C K",class:"1"}
+];
+
+let studentsMap={}, allStudents=[], transactions=[], expenses=[], editingAdNo=null;
+
+function fmt(n){return '\u20B9'+Number(n).toLocaleString('en-IN')}
+function fmtDate(d){var dt=d instanceof Date?d:(d&&d.toDate?d.toDate():new Date(d));return dt.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}
+function toast(msg,type){type=type||'success';var c=document.getElementById('toastContainer'),t=document.createElement('div');t.className='toast '+type;t.innerHTML='<i class="fas fa-'+(type==='success'?'check-circle':'times-circle')+'"></i> '+msg;c.appendChild(t);setTimeout(function(){t.remove()},3200)}
+function getPmts(){var m={};transactions.forEach(function(t){if(t.type==='student'&&t.adNo){if(!m[t.adNo])m[t.adNo]=0;m[t.adNo]+=Number(t.amount)||0}});return m}
+
+var navItems=document.querySelectorAll('.nav-item[data-section]'),sections=document.querySelectorAll('.section'),topbarTitle=document.getElementById('topbarTitle'),sTitles={overview:'Overview',addAmount:'Add Amount',expense:'Add Expense',reports:'Reports',students:'Students',printSection:'Print Reports'};
+function switchSec(id){navItems.forEach(function(n){n.classList.toggle('active',n.dataset.section===id)});sections.forEach(function(s){s.classList.toggle('active',s.id==='sec-'+id)});topbarTitle.textContent=sTitles[id]||id;closeSB()}
+navItems.forEach(function(n){n.addEventListener('click',function(){switchSec(n.dataset.section)})});
+var sidebar=document.getElementById('sidebar'),ov=document.getElementById('sidebarOverlay'),menuBtn=document.getElementById('menuBtn');
+function openSB(){sidebar.classList.add('open');ov.classList.add('show')}function closeSB(){sidebar.classList.remove('open');ov.classList.remove('show')}
+menuBtn.addEventListener('click',openSB);ov.addEventListener('click',closeSB);
+
+async function init(){
+  try{
+    document.getElementById('initStatus').textContent='Loading students...';document.getElementById('initBar').style.width='20%';
+    await loadSt();
+    if(!allStudents.length){document.getElementById('initStatus').textContent='Loading 308 students...';document.getElementById('initBar').style.width='40%';await bulkLoad()}
+    document.getElementById('initStatus').textContent='Syncing...';document.getElementById('initBar').style.width='60%';
+    setupRT();
+    document.getElementById('initStatus').textContent='Rendering...';document.getElementById('initBar').style.width='80%';
+    renderSt();updCnt();popPrintSel();
+    document.getElementById('initBar').style.width='100%';document.getElementById('initStatus').textContent='Ready!';
+    setTimeout(function(){document.getElementById('initOverlay').classList.add('hide')},500);
+    setTimeout(function(){document.getElementById('initOverlay').style.display='none'},1000);
+  }catch(e){console.error(e);document.getElementById('initStatus').textContent='Error: '+e.message;document.getElementById('initBar').style.background='var(--danger)'}
+}
+
+async function loadSt(){studentsMap={};allStudents=[];var s=await getDocs(collection(db,'students'));s.forEach(function(d){var x=d.data();studentsMap[String(x.adNo)]=x;allStudents.push(x)})}
+async function bulkLoad(){for(var i=0;i<ALL.length;i+=400){var b=writeBatch(db);ALL.slice(i,i+400).forEach(function(s){b.set(doc(db,'students',String(s.adNo)),{adNo:String(s.adNo),name:s.name,class:s.class})});await b.commit()}await loadSt()}
+
+function setupRT(){
+  onSnapshot(collection(db,'transactions'),function(s){transactions=[];s.forEach(function(d){transactions.push({id:d.id,...d.data()})});transactions.sort(function(a,b){var da=a.date instanceof Date?a.date:(a.date&&a.date.toDate?a.date.toDate():new Date(a.date)),db2=b.date instanceof Date?b.date:(b.date&&b.date.toDate?b.date.toDate():new Date(b.date));return db2-da});updDash()});
+  onSnapshot(collection(db,'expenses'),function(s){expenses=[];s.forEach(function(d){expenses.push({id:d.id,...d.data()})});expenses.sort(function(a,b){var da=a.date instanceof Date?a.date:(a.date&&a.date.toDate?a.date.toDate():new Date(a.date)),db2=b.date instanceof Date?b.date:(b.date&&b.date.toDate?b.date.toDate():new Date(b.date));return db2-da});updDash()});
+}
+
+function totInc(){return transactions.reduce(function(s,t){return s+(Number(t.amount)||0)},0)}
+function totExp(){return expenses.reduce(function(s,e){return s+(Number(e.amount)||0)},0)}
+function bal(){return totInc()-totExp()}
+function clsTot(){var m={};transactions.forEach(function(t){if(t.type==='student'&&t.class){var c=String(t.class);m[c]=(m[c]||0)+(Number(t.amount)||0)}});return m}
+
+function updDash(){
+  var inc=totInc(),exp=totExp(),b=bal(),ct=clsTot();
+  document.getElementById('ovIncome').textContent=fmt(inc);document.getElementById('ovExpense').textContent=fmt(exp);
+  var bv=document.getElementById('ovBalance');bv.textContent=fmt(b);bv.style.color=b>=0?'var(--primary-dark)':'var(--danger)';
+  document.getElementById('rpIncome').textContent=fmt(inc);document.getElementById('rpExpense').textContent=fmt(exp);
+  var rb=document.getElementById('rpBalance');rb.textContent=fmt(b);rb.style.color=b>=0?'var(--primary-dark)':'var(--danger)';
+  var lx=document.getElementById('ovLatestTx'),le=document.getElementById('ovLatestEmpty');
+  if(!transactions.length){lx.innerHTML='';le.style.display='block'}else{le.style.display='none';lx.innerHTML=transactions.slice(0,5).map(function(t){return '<tr><td>'+fmtDate(t.date)+'</td><td>'+(t.name||'—')+'</td><td><span class="badge badge-'+t.type+'">'+(t.type==='student'?'Student':'Other')+'</span></td><td style="font-weight:700;color:var(--income-text);">+'+fmt(t.amount)+'</td></tr>'}).join('')}
+  rBars('ovClassBars','ovClassEmpty',ct);rBars('rpClassBars','rpClassEmpty',ct);rTables();renderSt(document.getElementById('studentSearch').value.trim());
+}
+
+function rBars(cid,eid,ct){var c=document.getElementById(cid),e=document.getElementById(eid),v=Object.values(ct),mx=v.length?Math.max(...v):1;if(!v.length){c.innerHTML='';e.style.display='block';return}e.style.display='none';c.innerHTML=CLS.map(function(cl){var val=ct[cl]||0,pct=mx>0?(val/mx*100):0;return '<div class="class-bar-item"><div class="class-bar-label">Class '+cl+'</div><div class="class-bar-track"><div class="class-bar-fill '+(val===0?'empty':'')+'" style="width:'+Math.max(pct,val>0?8:0)+'%;">'+(val>0?'<span>'+fmt(val)+'</span>':'')+'</div></div></div>'}).join('')}
+
+function rTables(){
+  var rt=document.getElementById('rpTxTable'),re=document.getElementById('rpTxEmpty');
+  if(!transactions.length){rt.innerHTML='';re.style.display='block'}else{re.style.display='none';rt.innerHTML=transactions.map(function(t){return '<tr><td>'+fmtDate(t.date)+'</td><td>'+(t.name||'—')+(t.adNo?' <span class="text-sm text-muted">('+t.adNo+')</span>':'')+'</td><td><span class="badge badge-'+t.type+'">'+(t.type==='student'?'Student':'Other')+'</span></td><td style="font-weight:700;color:var(--income-text);">+'+fmt(t.amount)+'</td></tr>'}).join('')}
+  var et=document.getElementById('rpExpTable'),ee=document.getElementById('rpExpEmpty');
+  if(!expenses.length){et.innerHTML='';ee.style.display='block'}else{ee.style.display='none';et.innerHTML=expenses.map(function(e){return '<tr><td>'+fmtDate(e.date)+'</td><td style="font-weight:600;">'+(e.reason||'—')+'</td><td class="text-sm text-muted">'+(e.description||'—')+'</td><td style="font-weight:700;color:var(--expense-text);">-'+fmt(e.amount)+'</td></tr>'}).join('')}
+}
+
+function renderSt(filter){
+  filter=filter||'';var tb=document.getElementById('studentsTable'),em=document.getElementById('studentsEmpty'),pm=getPmts();
+  var fl=filter?allStudents.filter(function(s){return String(s.adNo).includes(filter)||s.name.toLowerCase().includes(filter.toLowerCase())||String(s.class).includes(filter)}):allStudents;
+  document.getElementById('studentTotalLabel').textContent=fl.length+' of '+allStudents.length+' students';
+  if(!fl.length){tb.innerHTML='';em.style.display='block';return}em.style.display='none';
+  var sorted=[...fl].sort(function(a,b){var ci=CLS.indexOf(String(a.class)),cj=CLS.indexOf(String(b.class));if(ci!==cj)return ci-cj;return Number(a.adNo)-Number(b.adNo)});
+  tb.innerHTML=sorted.map(function(s){
+    var paid=pm[s.adNo]||0,due=FEE-paid,st,bg;
+    if(paid>=FEE){st='Paid';bg='badge-paid'}else if(paid>0){st='Partial';bg='badge-partial'}else{st='Unpaid';bg='badge-unpaid'}
+    return '<tr><td style="font-weight:700;">'+s.adNo+'</td><td>'+s.name+'</td><td><span class="badge badge-student">Class '+s.class+'</span></td><td style="font-weight:700;">'+fmt(paid)+'</td><td><span class="badge '+bg+'">'+st+(paid>0&&paid<FEE?' ('+fmt(due)+')':'')+'</span></td><td class="actions-cell"><button class="btn-icon edit" onclick="window._es(\''+s.adNo+'\')" title="Edit"><i class="fas fa-pen"></i></button><button class="btn-icon delete" onclick="window._cd(\''+s.adNo+'\')" title="Delete"><i class="fas fa-trash"></i></button></td></tr>'
+  }).join('');
+}
+
+document.getElementById('studentSearch').addEventListener('input',function(){renderSt(this.value.trim())});
+function updCnt(){document.getElementById('studentCountBadge').textContent=allStudents.length}
+function popPrintSel(){var s=document.getElementById('printClassSelect');s.innerHTML='<option value="">Select Class</option>';CLS.forEach(function(c){var n=allStudents.filter(function(x){return String(x.class)===c}).length;s.innerHTML+='<option value="'+c+'">Class '+c+' ('+n+' students)</option>'})}
+
+// Edit Modal
+var em=document.getElementById('editModal');
+function openEm(adNo){var s=studentsMap[adNo];if(!s)return;editingAdNo=adNo;document.getElementById('editAdNo').value=s.adNo;document.getElementById('editName').value=s.name;document.getElementById('editClass').value=String(s.class);document.getElementById('editDeleteSection').style.display='none';document.getElementById('editDeleteBtn').style.display='';document.getElementById('editModalFooter').style.display='';em.classList.add('show');setTimeout(function(){document.getElementById('editName').focus()},100)}
+function closeEm(){em.classList.remove('show');editingAdNo=null}
+window._es=function(adNo){openEm(adNo)};
+window._cd=function(adNo){openEm(adNo);document.getElementById('editDeleteSection').style.display='block';document.getElementById('editDeleteInfo').innerHTML='<strong>AD No:</strong> '+adNo+'<br><strong>Name:</strong> '+(studentsMap[adNo]?.name||'—')+'<br><strong>Class:</strong> '+(studentsMap[adNo]?.class||'—')};
+document.getElementById('editModalClose').addEventListener('click',closeEm);
+document.getElementById('editCancelBtn').addEventListener('click',closeEm);
+document.getElementById('editDeleteCancel').addEventListener('click',function(){document.getElementById('editDeleteSection').style.display='none'});
+em.addEventListener('click',function(e){if(e.target===em)closeEm()});
+
+document.getElementById('editSaveBtn').addEventListener('click',async function(){
+  if(!editingAdNo)return;var nn=document.getElementById('editName').value.trim(),nc=document.getElementById('editClass').value;
+  if(!nn){toast('Name cannot be empty','error');return}
+  var btn=this;btn.disabled=true;btn.innerHTML='<span class="spinner"></span> Saving...';
+  try{
+    await updateDoc(doc(db,'students',editingAdNo),{name:nn,class:nc});
+    var s=studentsMap[editingAdNo];if(s){s.name=nn;s.class=nc}
+    var ai=allStudents.find(function(x){return String(x.adNo)===editingAdNo});if(ai){ai.name=nn;ai.class=nc}
+    transactions.forEach(function(t){if(t.adNo===editingAdNo){t.name=nn;t.class=nc}});
+    renderSt(document.getElementById('studentSearch').value.trim());updCnt();popPrintSel();toast('Student updated successfully');closeEm();
+  }catch(e){toast('Error: '+e.message,'error')}
+  btn.disabled=false;btn.innerHTML='<i class="fas fa-save"></i> Save Changes';
+});
+
+document.getElementById('editDeleteBtn').addEventListener('click',function(){document.getElementById('editDeleteSection').style.display='block'});
+
+document.getElementById('editDeleteConfirm').addEventListener('click',async function(){
+  if(!editingAdNo)return;var btn=this;btn.disabled=true;btn.innerHTML='<span class="spinner"></span>...';
+  try{
+    await deleteDoc(doc(db,'students',editingAdNo));delete studentsMap[editingAdNo];
+    allStudents=allStudents.filter(function(s){return String(s.adNo)!==editingAdNo});
+    renderSt(document.getElementById('studentSearch').value.trim());updCnt();popPrintSel();toast('Student deleted');closeEm();
+  }catch(e){toast('Error: '+e.message,'error')}
+  btn.disabled=false;btn.innerHTML='<i class="fas fa-trash"></i> Yes, Delete';
+});
+
+// Add Amount
+document.querySelectorAll('input[name="addType"]').forEach(function(r){r.addEventListener('change',function(){var isS=document.getElementById('addTypeStudent').checked;document.getElementById('addStudentFields').style.display=isS?'block':'none';document.getElementById('addOtherFields').style.display=isS?'none':'block';document.getElementById('addStudentInfo').classList.remove('show');document.getElementById('addStudentNotFound').classList.remove('show');document.getElementById('addFeeNotice').style.display='none';document.getElementById('addAdNo').value='';document.getElementById('addOtherName').value='';document.getElementById('addAmountInput').value=isS?'3000':''})});
+
+var addSD=null;
+document.getElementById('addAdNo').addEventListener('input',function(){
+  var adNo=this.value.trim();document.getElementById('addStudentInfo').classList.remove('show');document.getElementById('addStudentNotFound').classList.remove('show');document.getElementById('addFeeNotice').style.display='none';addSD=null;
+  if(!adNo)return;var s=studentsMap[adNo];
+  if(s){addSD=s;document.getElementById('addSName').textContent=s.name;document.getElementById('addSClass').textContent='Class '+s.class;var p=getPmts()[adNo]||0,d=FEE-p;document.getElementById('addSPaid').textContent=fmt(p)+(d>0?' (Due: '+fmt(d)+')':' (Fully Paid)');document.getElementById('addStudentInfo').classList.add('show');document.getElementById('addFeeNotice').style.display='flex';document.getElementById('addAmountInput').value=d>0?Math.min(3000,d):3000}else{document.getElementById('addStudentNotFound').classList.add('show')}
+});
+
+document.getElementById('addAmountBtn').addEventListener('click',async function(){
+  var isS=document.getElementById('addTypeStudent').checked,amount=Number(document.getElementById('addAmountInput').value);
+  if(!amount||amount<=0){toast('Please enter a valid amount','error');return}
+  var data={amount:amount,date:new Date()};
+  if(isS){if(!addSD){toast('Please enter a valid AD No','error');return}data.type='student';data.adNo=addSD.adNo;data.name=addSD.name;data.class=addSD.class}
+  else{var name=document.getElementById('addOtherName').value.trim();if(!name){toast('Please enter a name','error');return}data.type='other';data.name=name;data.adNo='';data.class=''}
+  try{await addDoc(collection(db,'transactions'),data);toast('Amount added successfully');document.getElementById('addAmountInput').value=isS?'3000':'';document.getElementById('addAdNo').value='';document.getElementById('addOtherName').value='';document.getElementById('addStudentInfo').classList.remove('show');document.getElementById('addStudentNotFound').classList.remove('show');document.getElementById('addFeeNotice').style.display='none';addSD=null}catch(e){toast('Error: '+e.message,'error')}
+});
+
+document.getElementById('addExpBtn').addEventListener('click',async function(){
+  var amount=Number(document.getElementById('expAmount').value),reason=document.getElementById('expReason').value.trim();
+  if(!amount||amount<=0){toast('Please enter a valid amount','error');return}if(!reason){toast('Please enter a reason','error');return}
+  try{await addDoc(collection(db,'expenses'),{amount:amount,reason:reason,description:document.getElementById('expDesc').value.trim(),date:new Date()});toast('Expense added successfully');document.getElementById('expAmount').value='';document.getElementById('expReason').value='';document.getElementById('expDesc').value=''}catch(e){toast('Error: '+e.message,'error')}
+});
+
+// Print
+function prHTML(h){document.getElementById('printArea').innerHTML=h;window.print()}
+function bHdr(t){return '<div style="text-align:center;margin-bottom:20px;border-bottom:3px double #0f766e;padding-bottom:14px;"><h1 style="font-size:20px;font-weight:900;margin:0 0 2px;color:#0f766e;">ADF Management System</h1><p style="font-size:12px;color:#6b7280;margin:0 0 4px;">Academic Development Fund</p><p style="font-size:11px;color:#6b7280;margin:0;">'+t+' &mdash; '+new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'long',year:'numeric'})+'</p></div>'}
+function P(){return 'padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:11px;'}
+function T(){return 'padding:7px 8px;border-bottom:2px solid #0f766e;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:#0f766e;background:#f0fdfa;'}
+
+document.getElementById('printFullBtn').addEventListener('click',function(){
+  var inc=totInc(),exp=totExp(),b=bal(),pm=getPmts(),tExp=allStudents.length*FEE,sI=transactions.filter(function(t){return t.type==='student'}).reduce(function(s,t){return s+(Number(t.amount)||0)},0),oI=transactions.filter(function(t){return t.type==='other'}).reduce(function(s,t){return s+(Number(t.amount)||0)},0),pc=0,pa=0,uc=0;
+  allStudents.forEach(function(s){var p=pm[s.adNo]||0;if(p>=FEE)pc++;else if(p>0)pa++;else uc++});
+  var h='<div style="font-family:\'Plus Jakarta Sans\',sans-serif;padding:16px;">'+bHdr('Complete Status Report')+
+  '<div style="display:flex;gap:12px;margin-bottom:18px;flex-wrap:wrap;">'+
+  '<div style="flex:1;min-width:130px;padding:12px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;"><div style="font-size:10px;font-weight:700;color:#065f46;text-transform:uppercase;">Student Income</div><div style="font-size:18px;font-weight:900;color:#065f46;">'+fmt(sI)+'</div></div>'+
+  '<div style="flex:1;min-width:130px;padding:12px;background:#fefce8;border:1px solid #fde68a;border-radius:8px;"><div style="font-size:10px;font-weight:700;color:#92400e;text-transform:uppercase;">Other Income</div><div style="font-size:18px;font-weight:900;color:#92400e;">'+fmt(oI)+'</div></div>'+
+  '<div style="flex:1;min-width:130px;padding:12px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;"><div style="font-size:10px;font-weight:700;color:#991b1b;text-transform:uppercase;">Total Expense</div><div style="font-size:18px;font-weight:900;color:#991b1b;">'+fmt(exp)+'</div></div>'+
+  '<div style="flex:1;min-width:130px;padding:12px;background:#f0fdfa;border:1px solid #99f6e4;border-radius:8px;"><div style="font-size:10px;font-weight:700;color:#0d5c56;text-transform:uppercase;">Net Balance</div><div style="font-size:18px;font-weight:900;color:#0d5c56;">'+fmt(b)+'</div></div></div>'+
+  '<div style="margin-bottom:18px;padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;"><div style="font-size:11px;font-weight:700;margin-bottom:8px;color:#374151;">STUDENT STATUS (Fee: '+fmt(FEE)+' each, Expected: '+fmt(tExp)+')</div><div style="display:flex;gap:16px;font-size:11px;"><span style="color:#065f46;font-weight:700;">Paid: '+pc+'</span><span style="color:#92400e;font-weight:700;">Partial: '+pa+'</span><span style="color:#991b1b;font-weight:700;">Unpaid: '+uc+'</span></div></div>'+
+  '<h3 style="font-size:13px;font-weight:800;margin-bottom:8px;color:#0f766e;">Class-wise Summary</h3><table style="width:100%;border-collapse:collapse;margin-bottom:18px;"><thead><tr><th style="'+T()+'">Class</th><th style="'+T()+'">Students</th><th style="'+T()+'">Expected</th><th style="'+T()+'">Collected</th><th style="'+T()+'">Pending</th></tr></thead><tbody>';
+  CLS.forEach(function(c){var cs=allStudents.filter(function(s){return String(s.class)===c}),ex=cs.length*FEE,co=0;cs.forEach(function(s){co+=(pm[s.adNo]||0)});var pn=ex-co;h+='<tr><td style="'+P()+'font-weight:700;">Class '+c+'</td><td style="'+P()+'">'+cs.length+'</td><td style="'+P()+'">'+fmt(ex)+'</td><td style="'+P()+'font-weight:700;color:#065f46;">'+fmt(co)+'</td><td style="'+P()+'color:'+(pn>0?'#991b1b':'#065f46')+';font-weight:700;">'+fmt(pn)+'</td></tr>'});
+  h+='<tr style="font-weight:900;background:#f0fdfa;"><td style="'+P()+'">TOTAL</td><td style="'+P()+'">'+allStudents.length+'</td><td style="'+P()+'">'+fmt(tExp)+'</td><td style="'+P()+'color:#065f46;">'+fmt(sI)+'</td><td style="'+P()+'color:'+((tExp-sI)>0?'#991b1b':'#065f46')+';">'+fmt(tExp-sI)+'</td></tr></tbody></table>'+
+  '<h3 style="font-size:13px;font-weight:800;margin-bottom:8px;color:#0f766e;">All Transactions ('+transactions.length+')</h3><table style="width:100%;border-collapse:collapse;margin-bottom:18px;"><thead><tr><th style="'+T()+'">Date</th><th style="'+T()+'">Name</th><th style="'+T()+'">Type</th><th style="'+T()+'">Amount</th></tr></thead><tbody>'+transactions.map(function(t){return '<tr><td style="'+P()+'">'+fmtDate(t.date)+'</td><td style="'+P()+'">'+(t.name||'—')+'</td><td style="'+P()+'">'+t.type+'</td><td style="'+P()+'font-weight:700;">+'+fmt(t.amount)+'</td></tr>'}).join('')+'</tbody></table>'+
+  '<h3 style="font-size:13px;font-weight:800;margin-bottom:8px;color:#991b1b;">All Expenses ('+expenses.length+')</h3><table style="width:100%;border-collapse:collapse;"><thead><tr><th style="'+T()+'">Date</th><th style="'+T()+'">Reason</th><th style="'+T()+'">Description</th><th style="'+T()+'">Amount</th></tr></thead><tbody>'+expenses.map(function(e){return '<tr><td style="'+P()+'">'+fmtDate(e.date)+'</td><td style="'+P()+'">'+(e.reason||'—')+'</td><td style="'+P()+'">'+(e.description||'—')+'</td><td style="'+P()+'font-weight:700;color:#991b1b;">-'+fmt(e.amount)+'</td></tr>'}).join('')+'</tbody></table></div>';
+  prHTML(h);
+});
+
+function bClsA4(c){
+  var cs=allStudents.filter(function(s){return String(s.class)===c}).sort(function(a,b){return Number(a.adNo)-Number(b.adNo)}),pm=getPmts(),ex=cs.length*FEE,co=0,pc=0,pa=0,uc=0;
+  cs.forEach(function(s){var p=pm[s.adNo]||0;co+=p;if(p>=FEE)pc++;else if(p>0)pa++;else uc++});var pn=ex-co;
+  var h='<div style="font-family:\'Plus Jakarta Sans\',sans-serif;padding:16px;" class="no-page-break">'+bHdr('Class '+c+' — Payment Report')+
+  '<div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;">'+
+  '<div style="flex:1;min-width:90px;padding:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;text-align:center;"><div style="font-size:9px;font-weight:700;color:#6b7280;text-transform:uppercase;">Students</div><div style="font-size:20px;font-weight:900;color:#134e4a;">'+cs.length+'</div></div>'+
+  '<div style="flex:1;min-width:90px;padding:10px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;text-align:center;"><div style="font-size:9px;font-weight:700;color:#065f46;text-transform:uppercase;">Collected</div><div style="font-size:20px;font-weight:900;color:#065f46;">'+fmt(co)+'</div></div>'+
+  '<div style="flex:1;min-width:90px;padding:10px;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;text-align:center;"><div style="font-size:9px;font-weight:700;color:#991b1b;text-transform:uppercase;">Pending</div><div style="font-size:20px;font-weight:900;color:#991b1b;">'+fmt(pn)+'</div></div></div>'+
+  '<div style="display:flex;gap:12px;margin-bottom:14px;font-size:10px;font-weight:600;"><span style="color:#065f46;">Paid: '+pc+'</span><span style="color:#92400e;">Partial: '+pa+'</span><span style="color:#991b1b;">Unpaid: '+uc+'</span></div>'+
+  '<table style="width:100%;border-collapse:collapse;"><thead><tr><th style="'+T()+'width:30px;">#</th><th style="'+T()+'width:60px;">AD No</th><th style="'+T()+'">Name</th><th style="'+T()+'width:80px;text-align:right;">Paid</th><th style="'+T()+'width:80px;text-align:right;">To Pay</th><th style="'+T()+'width:65px;text-align:center;">Status</th></tr></thead><tbody>';
+  cs.forEach(function(s,i){var paid=pm[s.adNo]||0,due=Math.max(0,FEE-paid),st,sc;if(paid>=FEE){st='PAID';sc='#065f46'}else if(paid>0){st='PARTIAL';sc='#92400e'}else{st='UNPAID';sc='#991b1b'}h+='<tr><td style="'+P()+'text-align:center;color:#9ca3af;">'+(i+1)+'</td><td style="'+P()+'font-weight:700;">'+s.adNo+'</td><td style="'+P()+'">'+s.name+'</td><td style="'+P()+'text-align:right;font-weight:700;">'+fmt(paid)+'</td><td style="'+P()+'text-align:right;color:'+(due>0?'#991b1b':'#065f46')+';font-weight:700;">'+fmt(due)+'</td><td style="'+P()+'text-align:center;font-weight:800;font-size:9px;color:'+sc+';">'+st+'</td></tr>'});
+  h+='<tr style="font-weight:900;background:#f0fdfa;border-top:2px solid #0f766e;"><td style="'+P()+'" colspan="2">TOTAL ('+cs.length+')</td><td style="'+P()+'"></td><td style="'+P()+'text-align:right;color:#065f46;">'+fmt(co)+'</td><td style="'+P()+'text-align:right;color:'+(pn>0?'#991b1b':'#065f46')+';">'+fmt(pn)+'</td><td style="'+P()+'"></td></tr></tbody></table></div>';
+  return h;
+}
+
+document.getElementById('printClassBtn').addEventListener('click',function(){var h='<div style="font-family:\'Plus Jakarta Sans\',sans-serif;">';CLS.forEach(function(c,i){if(!allStudents.filter(function(s){return String(s.class)===c}).length)return;if(i>0)h+='<div class="page-break"></div>';h+=bClsA4(c)});h+='</div>';prHTML(h)});
+document.getElementById('printSingleClassBtn').addEventListener('click',function(){var c=document.getElementById('printClassSelect').value;if(!c){toast('Please select a class','error');return}prHTML('<div style="font-family:\'Plus Jakarta Sans\',sans-serif;">'+bClsA4(c)+'</div>')});
+document.getElementById('printExpBtn').addEventListener('click',function(){var h='<div style="font-family:\'Plus Jakarta Sans\',sans-serif;padding:16px;">'+bHdr('Expense Report')+'<div style="margin-bottom:14px;font-size:14px;font-weight:800;color:#991b1b;">Total Expenses: '+fmt(totExp())+'</div><table style="width:100%;border-collapse:collapse;"><thead><tr><th style="'+T()+'">Date</th><th style="'+T()+'">Reason</th><th style="'+T()+'">Description</th><th style="'+T()+'">Amount</th></tr></thead><tbody>'+expenses.map(function(e){return '<tr><td style="'+P()+'">'+fmtDate(e.date)+'</td><td style="'+P()+'">'+(e.reason||'—')+'</td><td style="'+P()+'">'+(e.description||'—')+'</td><td style="'+P()+'font-weight:700;color:#991b1b;">-'+fmt(e.amount)+'</td></tr>'}).join('')+'</tbody></table></div>';prHTML(h)});
+
+init();
+</script>
+</body>
+</html>
